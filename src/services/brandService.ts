@@ -10,7 +10,7 @@ export interface BrandItem {
 
 function toUrl(file: string): string {
   if (file.startsWith("data:")) return file;
-  if (file.startsWith("http")) return file;
+  if (file.startsWith("http") || file.startsWith("/")) return file;
   return `${IMAGES}/${file}`;
 }
 
