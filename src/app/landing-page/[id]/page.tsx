@@ -2,12 +2,15 @@ import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
 import { IMAGES } from "@/lib/api";
+import type { Product } from "@/data/products";
+import { fetchProductById } from "@/services/productService";
 import {
   fetchLandingHeader,
   fetchLandingPage,
   LandingHeaderData,
   LandingPageData,
   LandingProductOption,
+  LandingProductVariant,
 } from "@/services/landingPageService";
 import { fetchSiteSettings, type SiteSetting } from "@/services/settingService";
 import {
@@ -67,6 +70,7 @@ function toImageUrl(file?: string | null) {
 function buildProductOptions(
   page: LandingPageData,
   image: string,
+  linkedProducts: Map<number, Product>,
 ): LandingOrderOption[] {
   const regularData = parseObject(page.regularData);
   // Same linked product the server uses to decide free shipping.
@@ -77,20 +81,55 @@ function buildProductOptions(
     ? (regularData.productOptions as LandingProductOption[])
     : [];
   const options = configured
-    .map((item, index) => ({
-      id: String(item.productId || item.id || index),
-      productId: item.productId || item.id || page.productId || page.Id,
-      name: String(
-        item.name || page.product || page.title || "Landing Product",
-      ),
-      price: toNumber(item.price, toNumber(page.price, 1899)),
-      originalPrice: toNumber(
-        item.originalPrice,
-        toNumber(page.originalPrice, 2500),
-      ),
-      image: toImageUrl(String(item.image || page.bannerImageUrl || image)),
-      freeShipping: isFreeShipping(item.productId),
-    }))
+    .flatMap((item, index): LandingOrderOption[] => {
+      const base = {
+        productId: item.productId || item.id || page.productId || page.Id,
+        name: String(
+          item.name || page.product || page.title || "Landing Product",
+        ),
+        originalPrice: toNumber(
+          item.originalPrice,
+          toNumber(page.originalPrice, 2500),
+        ),
+        image: toImageUrl(String(item.image || page.bannerImageUrl || image)),
+        freeShipping: isFreeShipping(item.productId),
+      };
+      const price = toNumber(item.price, toNumber(page.price, 1899));
+      const pickedVariants = (item.variants || []).filter(
+        (variant) => toNumber(variant.variationId) > 0,
+      );
+      // Variants picked in the admin win. If none were picked, offer the linked
+      // product's in-stock sizes/colours so the customer can still choose.
+      const linked = linkedProducts.get(Number(base.productId));
+      const sizes: LandingProductVariant[] = pickedVariants.length
+        ? pickedVariants
+        : (linked?.variants ?? [])
+            .filter((variant) => variant.inStock)
+            .map((variant) => ({
+              variationId: variant.id,
+              label: Object.entries(variant.options)
+                .map(([name, value]) => `${name}: ${value}`)
+                .join(", "),
+              price: variant.newPrice,
+              originalPrice: variant.oldPrice,
+              image: variant.image || linked?.image || "",
+            }));
+      // One tile per size/variant, so the customer chooses before ordering.
+      if (sizes.length) {
+        return sizes.map((variant) => ({
+          ...base,
+          id: `${base.productId}-${variant.variationId}`,
+          variationId: Number(variant.variationId),
+          variant: String(variant.label || ""),
+          price: toNumber(variant.price, price),
+          originalPrice: toNumber(variant.originalPrice, base.originalPrice),
+          image: toImageUrl(
+            String(variant.image || item.image || page.bannerImageUrl || image),
+          ),
+        }));
+      }
+      return [{ ...base, id: String(item.productId || item.id || index), price }];
+    })
     .filter((item) => item.name && item.price > 0);
 
   if (options.length) return options;
@@ -135,7 +174,23 @@ export default async function LandingPage({ params }: PageProps) {
     ...parseObject(regularData.colors),
   } as Record<keyof typeof DEFAULT_COLORS, string>;
   const heroImage = toImageUrl(page.bannerImageUrl || "");
-  const productOptions = buildProductOptions(page, heroImage);
+  // Load the linked products so their sizes/variants can be offered.
+  const configuredProductIds = (
+    Array.isArray(regularData.productOptions)
+      ? (regularData.productOptions as LandingProductOption[])
+      : []
+  ).map((item) => Number(item.productId || item.id || 0));
+  const linkedIds = [
+    ...new Set([...configuredProductIds, Number(page.productId || 0)]),
+  ].filter((value) => value > 0);
+  const linkedProducts = new Map<number, Product>();
+  await Promise.all(
+    linkedIds.map(async (productId) => {
+      const product = await fetchProductById(productId).catch(() => null);
+      if (product) linkedProducts.set(Number(productId), product);
+    }),
+  );
+  const productOptions = buildProductOptions(page, heroImage, linkedProducts);
   const phone = String(
     page.phone || header?.supportPhone || settings.phone || "",
   ).trim();

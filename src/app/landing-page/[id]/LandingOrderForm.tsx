@@ -22,6 +22,10 @@ export interface LandingOrderOption {
   originalPrice: number;
   image: string;
   freeShipping?: boolean;
+  /** Stock variation this offer sells; absent for products without variants. */
+  variationId?: number;
+  /** Human label of the variant, e.g. "40" or "Volume: 6ml". */
+  variant?: string;
 }
 
 interface SelectedProduct extends LandingOrderOption {
@@ -272,6 +276,8 @@ export default function LandingOrderForm({
         image: item.image,
         price: item.price,
         qty: item.qty,
+        ...(item.variationId ? { variantId: item.variationId } : {}),
+        ...(item.variant ? { variant: item.variant } : {}),
       })),
       subtotal,
       deliveryCharge,
@@ -389,6 +395,11 @@ export default function LandingOrderForm({
                     <p className="line-clamp-2 text-sm font-black text-slate-800">
                       {option.name}
                     </p>
+                    {option.variant && (
+                      <p className="mt-0.5 text-xs font-bold text-[#38651f]">
+                        {option.variant}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-3">
                       {item ? (
                         <span className="inline-flex overflow-hidden rounded border border-gray-300 bg-white">

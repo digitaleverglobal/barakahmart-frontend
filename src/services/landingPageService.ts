@@ -1,5 +1,13 @@
 import { BASE } from "@/lib/api";
 
+export interface LandingProductVariant {
+  variationId?: string | number;
+  label?: string;
+  price?: string | number;
+  originalPrice?: string | number;
+  image?: string;
+}
+
 export interface LandingProductOption {
   id?: string | number;
   productId?: string | number;
@@ -7,6 +15,8 @@ export interface LandingProductOption {
   price?: string | number;
   originalPrice?: string | number;
   image?: string;
+  /** Picked variants of the product; each one becomes its own offer on the page. */
+  variants?: LandingProductVariant[];
 }
 
 export interface LandingPageData {
