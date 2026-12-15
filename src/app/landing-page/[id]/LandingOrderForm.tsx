@@ -14,21 +14,47 @@ import {
 } from "@/lib/pixel";
 import type { CreateOrderPayload } from "@/types/api";
 
-export interface LandingOrderOption {
+/** One size/colour choice of a product, e.g. size 40. */
+export interface LandingOrderVariant {
   id: string;
-  productId: string | number;
-  name: string;
+  /** Stock variation this choice sells; absent for products without variants. */
+  variationId?: number;
+  /** Full label stored with the order, e.g. "সাইজ: 40". */
+  variant?: string;
+  /** Short text on the size button, e.g. "40". */
+  chip: string;
   price: number;
   originalPrice: number;
   image: string;
-  freeShipping?: boolean;
-  /** Stock variation this offer sells; absent for products without variants. */
-  variationId?: number;
-  /** Human label of the variant, e.g. "40" or "Volume: 6ml". */
-  variant?: string;
+  inStock: boolean;
 }
 
-interface SelectedProduct extends LandingOrderOption {
+/** One product on the page. The customer picks a variant inside its tile. */
+export interface LandingOrderOption {
+  /** Unique per tile. */
+  id: string;
+  productId: string | number;
+  name: string;
+  image: string;
+  freeShipping?: boolean;
+  /** Price of the default variant. */
+  price: number;
+  originalPrice: number;
+  /** Always at least one entry. */
+  variants: LandingOrderVariant[];
+}
+
+/** A line in the order: the product plus the chosen variant. */
+interface SelectedProduct {
+  groupId: string;
+  productId: string | number;
+  name: string;
+  image: string;
+  price: number;
+  originalPrice: number;
+  freeShipping?: boolean;
+  variationId?: number;
+  variant?: string;
   qty: number;
 }
 
@@ -50,6 +76,26 @@ const textValue = (
   key: string,
   fallback: string,
 ) => String(source?.[key] || fallback);
+
+const defaultVariant = (option: LandingOrderOption) =>
+  option.variants.find((variant) => variant.inStock) ?? option.variants[0];
+
+function offerOf(
+  option: LandingOrderOption,
+  variant: LandingOrderVariant,
+): Omit<SelectedProduct, "qty"> {
+  return {
+    groupId: option.id,
+    productId: option.productId,
+    name: option.name,
+    image: variant.image || option.image,
+    price: variant.price,
+    originalPrice: variant.originalPrice,
+    freeShipping: option.freeShipping,
+    variationId: variant.variationId,
+    variant: variant.variant,
+  };
+}
 
 function imageSrc(value?: string) {
   const src = String(value || "").trim();
@@ -92,9 +138,16 @@ export default function LandingOrderForm({
   ctaText,
   orderForm,
 }: LandingOrderFormProps) {
+  // Size the customer picked per product (option id -> variant id).
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<SelectedProduct[]>(() =>
-    options[0] ? [{ ...options[0], qty: 1 }] : [],
+    options[0]
+      ? [{ ...offerOf(options[0], defaultVariant(options[0])), qty: 1 }]
+      : [],
   );
+  const variantOf = (option: LandingOrderOption) =>
+    option.variants.find((variant) => variant.id === picked[option.id]) ??
+    defaultVariant(option);
   const [customer, setCustomer] = useState({
     name: "",
     phone: "",
@@ -129,7 +182,7 @@ export default function LandingOrderForm({
 
   // Landing offers are tracked under their linked product with the offer price.
   const trackItem = (
-    item: LandingOrderOption,
+    item: Pick<SelectedProduct, "productId" | "name" | "price">,
     quantity: number,
   ): TrackItem => ({
     id: item.productId || landingId,
@@ -201,23 +254,42 @@ export default function LandingOrderForm({
   };
 
   function toggleOption(option: LandingOrderOption) {
-    if (!selected.some((item) => item.id === option.id))
-      trackAddToCart(trackItem(option, 1));
+    const variant = variantOf(option);
+    if (!selected.some((item) => item.groupId === option.id))
+      trackAddToCart(trackItem(offerOf(option, variant), 1));
     setSelected((current) => {
-      if (current.some((item) => item.id === option.id)) {
-        const next = current.filter((item) => item.id !== option.id);
+      if (current.some((item) => item.groupId === option.id)) {
+        const next = current.filter((item) => item.groupId !== option.id);
         return next.length ? next : current;
       }
-      return [...current, { ...option, qty: 1 }];
+      return [...current, { ...offerOf(option, variant), qty: 1 }];
     });
   }
 
-  function changeQty(id: string, delta: number) {
-    const item = selected.find((entry) => entry.id === id);
+  // Picking a size selects the product, and swaps the size of a line already in the order.
+  function pickVariant(option: LandingOrderOption, variant: LandingOrderVariant) {
+    setPicked((current) => ({ ...current, [option.id]: variant.id }));
+    if (!selected.some((item) => item.groupId === option.id))
+      trackAddToCart(trackItem(offerOf(option, variant), 1));
+    setSelected((current) => {
+      if (!current.some((item) => item.groupId === option.id))
+        return [...current, { ...offerOf(option, variant), qty: 1 }];
+      return current.map((item) =>
+        item.groupId === option.id
+          ? { ...offerOf(option, variant), qty: item.qty }
+          : item,
+      );
+    });
+  }
+
+  function changeQty(groupId: string, delta: number) {
+    const item = selected.find((entry) => entry.groupId === groupId);
     if (item && delta > 0) trackAddToCart(trackItem(item, delta));
     setSelected((current) =>
       current.map((item) =>
-        item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item,
+        item.groupId === groupId
+          ? { ...item, qty: Math.max(1, item.qty + delta) }
+          : item,
       ),
     );
   }
@@ -360,7 +432,12 @@ export default function LandingOrderForm({
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
             {options.map((option) => {
-              const item = selected.find((entry) => entry.id === option.id);
+              const item = selected.find((entry) => entry.groupId === option.id);
+              const variant = variantOf(option);
+              // "সাইজ" from "সাইজ: 40"; used as the caption above the size buttons.
+              const sizeCaption = option.variants[0]?.variant
+                ?.split(":")[0]
+                ?.trim();
               return (
                 <div
                   role="button"
@@ -387,7 +464,7 @@ export default function LandingOrderForm({
                     }`}
                   />
                   <img
-                    src={imageSrc(option.image)}
+                    src={imageSrc(variant.image || option.image)}
                     alt={option.name}
                     className="h-16 w-16 rounded object-cover"
                   />
@@ -395,11 +472,42 @@ export default function LandingOrderForm({
                     <p className="line-clamp-2 text-sm font-black text-slate-800">
                       {option.name}
                     </p>
-                    {option.variant && (
+                    {option.variants.length > 1 ? (
+                      <div className="mt-2">
+                        {sizeCaption ? (
+                          <p className="text-xs font-bold text-[#38651f]">
+                            {sizeCaption}
+                          </p>
+                        ) : null}
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {option.variants.map((choice) => {
+                            const active = choice.id === variant.id;
+                            return (
+                              <button
+                                key={choice.id}
+                                type="button"
+                                disabled={!choice.inStock}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  pickVariant(option, choice);
+                                }}
+                                className={`min-w-[2.5rem] rounded border px-2 py-1 text-sm font-bold transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
+                                  active
+                                    ? "border-emerald-600 bg-emerald-600 text-white"
+                                    : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400"
+                                }`}
+                              >
+                                {choice.chip}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : variant.variant ? (
                       <p className="mt-0.5 text-xs font-bold text-[#38651f]">
-                        {option.variant}
+                        {variant.variant}
                       </p>
-                    )}
+                    ) : null}
                     <div className="mt-2 flex flex-wrap items-center gap-3">
                       {item ? (
                         <span className="inline-flex overflow-hidden rounded border border-gray-300 bg-white">
@@ -428,13 +536,13 @@ export default function LandingOrderForm({
                           </button>
                         </span>
                       ) : null}
-                      {option.originalPrice > option.price ? (
+                      {variant.originalPrice > variant.price ? (
                         <span className="text-sm text-gray-400 line-through">
-                          {formatMoney(option.originalPrice)}৳
+                          {formatMoney(variant.originalPrice)}৳
                         </span>
                       ) : null}
                       <span className="text-sm font-bold text-neutral-800">
-                        {formatMoney(option.price)}৳
+                        {formatMoney(variant.price)}৳
                       </span>
                       {option.freeShipping ? (
                         <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
@@ -561,7 +669,7 @@ export default function LandingOrderForm({
               </div>
               {selected.map((item) => (
                 <div
-                  key={item.id}
+                  key={item.groupId}
                   className="grid grid-cols-[1fr_92px_88px] items-center gap-2 bg-slate-200/80 p-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -574,6 +682,11 @@ export default function LandingOrderForm({
                       <p className="line-clamp-2 text-sm font-bold">
                         {item.name}
                       </p>
+                      {item.variant ? (
+                        <p className="text-xs font-bold text-[#38651f]">
+                          {item.variant}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <span className="mx-auto rounded border border-slate-600 px-3 py-1 text-sm font-black">

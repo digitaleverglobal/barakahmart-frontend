@@ -10,14 +10,16 @@ import {
   LandingHeaderData,
   LandingPageData,
   LandingProductOption,
-  LandingProductVariant,
 } from "@/services/landingPageService";
 import { fetchSiteSettings, type SiteSetting } from "@/services/settingService";
 import {
   DEFAULT_DHAKA_CHARGE,
   DEFAULT_OUTSIDE_DHAKA_CHARGE,
 } from "@/services/shippingChargeService";
-import LandingOrderForm, { LandingOrderOption } from "./LandingOrderForm";
+import LandingOrderForm, {
+  LandingOrderOption,
+  LandingOrderVariant,
+} from "./LandingOrderForm";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -81,68 +83,110 @@ function buildProductOptions(
     ? (regularData.productOptions as LandingProductOption[])
     : [];
   const options = configured
-    .flatMap((item, index): LandingOrderOption[] => {
-      const base = {
-        productId: item.productId || item.id || page.productId || page.Id,
+    .map((item, index): LandingOrderOption => {
+      const productId = item.productId || item.id || page.productId || page.Id;
+      const productImage = toImageUrl(
+        String(item.image || page.bannerImageUrl || image),
+      );
+      const variants = buildVariants(
+        item,
+        linkedProducts.get(Number(productId)),
+        productImage,
+        toNumber(item.price, toNumber(page.price, 1899)),
+        toNumber(item.originalPrice, toNumber(page.originalPrice, 2500)),
+        page,
+      );
+      const first = variants.find((variant) => variant.inStock) ?? variants[0];
+      return {
+        id: String(item.productId || item.id || index),
+        productId,
         name: String(
           item.name || page.product || page.title || "Landing Product",
         ),
-        originalPrice: toNumber(
-          item.originalPrice,
-          toNumber(page.originalPrice, 2500),
-        ),
-        image: toImageUrl(String(item.image || page.bannerImageUrl || image)),
+        image: productImage,
         freeShipping: isFreeShipping(item.productId),
+        price: first.price,
+        originalPrice: first.originalPrice,
+        variants,
       };
-      const price = toNumber(item.price, toNumber(page.price, 1899));
-      const pickedVariants = (item.variants || []).filter(
-        (variant) => toNumber(variant.variationId) > 0,
-      );
-      // Variants picked in the admin win. If none were picked, offer the linked
-      // product's in-stock sizes/colours so the customer can still choose.
-      const linked = linkedProducts.get(Number(base.productId));
-      const sizes: LandingProductVariant[] = pickedVariants.length
-        ? pickedVariants
-        : (linked?.variants ?? [])
-            .filter((variant) => variant.inStock)
-            .map((variant) => ({
-              variationId: variant.id,
-              label: Object.entries(variant.options)
-                .map(([name, value]) => `${name}: ${value}`)
-                .join(", "),
-              price: variant.newPrice,
-              originalPrice: variant.oldPrice,
-              image: variant.image || linked?.image || "",
-            }));
-      // One tile per size/variant, so the customer chooses before ordering.
-      if (sizes.length) {
-        return sizes.map((variant) => ({
-          ...base,
-          id: `${base.productId}-${variant.variationId}`,
-          variationId: Number(variant.variationId),
-          variant: String(variant.label || ""),
-          price: toNumber(variant.price, price),
-          originalPrice: toNumber(variant.originalPrice, base.originalPrice),
-          image: toImageUrl(
-            String(variant.image || item.image || page.bannerImageUrl || image),
-          ),
-        }));
-      }
-      return [{ ...base, id: String(item.productId || item.id || index), price }];
     })
     .filter((item) => item.name && item.price > 0);
 
   if (options.length) return options;
 
+  const fallbackImage = toImageUrl(image);
+  const fallbackVariant: LandingOrderVariant = {
+    id: "default",
+    chip: "",
+    price: toNumber(page.price, 0),
+    originalPrice: toNumber(page.originalPrice, 0),
+    image: fallbackImage,
+    inStock: true,
+  };
   return [
     {
       id: String(page.productId || page.Id),
       productId: page.productId || page.Id,
       name: page.product || page.title || "Product",
-      price: toNumber(page.price, 0),
-      originalPrice: toNumber(page.originalPrice, 0),
-      image: toImageUrl(image),
+      image: fallbackImage,
       freeShipping: isFreeShipping(page.productId),
+      price: fallbackVariant.price,
+      originalPrice: fallbackVariant.originalPrice,
+      variants: [fallbackVariant],
+    },
+  ];
+}
+
+/** Sizes of one product: the admin's picked variants, else the product's own variants. */
+function buildVariants(
+  item: LandingProductOption,
+  linked: Product | undefined,
+  image: string,
+  price: number,
+  originalPrice: number,
+  page: LandingPageData,
+): LandingOrderVariant[] {
+  const picked = (item.variants || []).filter(
+    (variant) => toNumber(variant.variationId) > 0,
+  );
+  if (picked.length) {
+    return picked.map((variant) => {
+      const label = String(variant.label || "");
+      return {
+        id: String(variant.variationId),
+        variationId: Number(variant.variationId),
+        variant: label,
+        chip: label.split(":").pop()?.trim() || label,
+        price: toNumber(variant.price, price),
+        originalPrice: toNumber(variant.originalPrice, originalPrice),
+        image: toImageUrl(
+          String(variant.image || item.image || page.bannerImageUrl || image),
+        ),
+        inStock: true,
+      };
+    });
+  }
+  const fromProduct = (linked?.variants ?? []).map((variant) => ({
+    id: String(variant.id),
+    variationId: variant.id,
+    variant: Object.entries(variant.options)
+      .map(([name, value]) => `${name}: ${value}`)
+      .join(", "),
+    chip: Object.values(variant.options).join(" / "),
+    price: toNumber(variant.newPrice, price),
+    originalPrice: toNumber(variant.oldPrice, originalPrice),
+    image: toImageUrl(String(variant.image || linked?.image || image)),
+    inStock: Boolean(variant.inStock),
+  }));
+  if (fromProduct.length) return fromProduct;
+  return [
+    {
+      id: "default",
+      chip: "",
+      price,
+      originalPrice,
+      image,
+      inStock: true,
     },
   ];
 }
