@@ -85,8 +85,11 @@ function buildProductOptions(
   const options = configured
     .map((item, index): LandingOrderOption => {
       const productId = item.productId || item.id || page.productId || page.Id;
+      // Prefer the linked product's current image: the image saved on the
+      // landing page option can be a stale file name that no longer exists.
+      const linkedImage = linkedProducts.get(Number(productId))?.image;
       const productImage = toImageUrl(
-        String(item.image || page.bannerImageUrl || image),
+        String(linkedImage || item.image || page.bannerImageUrl || image),
       );
       const variants = buildVariants(
         item,
