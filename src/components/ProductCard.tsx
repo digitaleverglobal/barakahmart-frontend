@@ -9,7 +9,7 @@ import { productHref } from "@/lib/productUrl";
 import { trackAddToCart } from "@/lib/pixel";
 
 const PRIMARY   = "#111111";
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 const ACCENT    = "#D7262E";
 const formatPrice = (value: number) => value.toLocaleString("en-US");
 

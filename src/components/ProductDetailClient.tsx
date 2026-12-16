@@ -7,7 +7,7 @@
 // import { useCart } from "@/context/CartContext";
 
 // const PRIMARY   = "#111111";
-// const SECONDARY = "#404040";
+// const SECONDARY = "#F26522";
 // const fmt = (v: number) => v.toLocaleString("en-US");
 
 // interface Props {
@@ -307,7 +307,7 @@ import {
 } from "@/services/productService";
 
 const PRIMARY = "#111111";
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 const ACCENT = "#D7262E";
 
 const fmt = (v: number) => v.toLocaleString("en-US");

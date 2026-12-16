@@ -13,7 +13,7 @@ import ScratchCardMenu from "@/components/ScratchCardMenu";
 import { productHref } from "@/lib/productUrl";
 
 const PRIMARY   = "#111111";   // logo black
-const SECONDARY = "#404040";   // charcoal accent
+const SECONDARY = "#F26522";   // logo orange accent
 
 interface HeaderProps {
   logoUrl?: string | null;

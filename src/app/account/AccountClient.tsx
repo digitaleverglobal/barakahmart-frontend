@@ -12,7 +12,7 @@ import { useCustomer } from "@/context/CustomerContext";
 import CustomerAvatar from "@/components/CustomerAvatar";
 
 const PRIMARY = "#111111";
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 
 interface OrderItem { name: string; image?: string; qty: number; price: number; variant?: string; size?: string; color?: string; }
 interface Order {

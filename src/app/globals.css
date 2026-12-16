@@ -1,32 +1,29 @@
 @import "tailwindcss";
 
-/* Barakah Mart brand palette (from the logo).
-   Use as Tailwind utilities (bg-brand-green, text-brand-gold, ...) or as var(--brand-green). */
+/* China To Paikari brand palette (from the logo: orange price tag, red swoosh,
+   black "China To" wordmark).
+   Use as Tailwind utilities (bg-brand-orange, text-brand-black, ...) or as var(--brand-orange). */
 @theme {
-  --color-brand-green: #1B5E20;       /* primary: deep emerald from the bag */
-  --color-brand-green-mid: #2E7D32;   /* hover / secondary green */
-  --color-brand-green-light: #43A047; /* leaves / accents */
-  --color-brand-green-dark: #0F3D1A;  /* "Barakah" wordmark, headings */
-  --color-brand-gold: #C9A227;        /* primary gold: "Mart", swoosh */
-  --color-brand-gold-dark: #A67C00;   /* gold hover / borders on light bg */
-  --color-brand-gold-light: #E8C86B;  /* highlights, gradients */
-  --color-brand-cream: #FBF8F1;       /* logo background, page surfaces */
-  --color-brand-text: #33423A;        /* body text, greenish charcoal */
-  --color-brand-muted: #6B7A70;       /* secondary text */
+  --color-brand-black: #111111;        /* "China To" wordmark, primary buttons */
+  --color-brand-orange: #F26522;       /* primary accent: "Paikari" wordmark, tag */
+  --color-brand-orange-dark: #D9531A;  /* hover / pressed orange */
+  --color-brand-orange-light: #F7931E; /* top of the tag, highlights */
+  --color-brand-red: #ED1C24;          /* swoosh, required-field / alert accent */
+  --color-brand-cream: #FFF7F0;        /* warm surface tint */
+  --color-brand-text: #2B2B2B;         /* body text */
+  --color-brand-muted: #6B6660;        /* secondary text */
 }
 
 :root {
-  --brand-green: #1B5E20;
-  --brand-green-mid: #2E7D32;
-  --brand-green-light: #43A047;
-  --brand-green-dark: #0F3D1A;
-  --brand-gold: #C9A227;
-  --brand-gold-dark: #A67C00;
-  --brand-gold-light: #E8C86B;
-  --brand-cream: #FBF8F1;
-  --brand-text: #33423A;
-  --brand-muted: #6B7A70;
-  --brand-gradient: linear-gradient(135deg, #1B5E20 0%, #2E7D32 55%, #C9A227 100%);
+  --brand-black: #111111;
+  --brand-orange: #F26522;
+  --brand-orange-dark: #D9531A;
+  --brand-orange-light: #F7931E;
+  --brand-red: #ED1C24;
+  --brand-cream: #FFF7F0;
+  --brand-text: #2B2B2B;
+  --brand-muted: #6B6660;
+  --brand-gradient: linear-gradient(135deg, #F7931E 0%, #F26522 55%, #ED1C24 100%);
 }
 
 * {

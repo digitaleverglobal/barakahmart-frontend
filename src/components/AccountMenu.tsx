@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCustomer } from "@/context/CustomerContext";
 import CustomerAvatar from "@/components/CustomerAvatar";
 
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 
 const MENU_LINKS = [
   {

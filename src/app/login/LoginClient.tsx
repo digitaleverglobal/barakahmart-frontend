@@ -9,7 +9,7 @@ import { ApiResponse } from "@/types/api";
 import { useCustomer, type CustomerInfo } from "@/context/CustomerContext";
 
 const PRIMARY = "#111111";
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 
 type Mode = "login" | "register";
 

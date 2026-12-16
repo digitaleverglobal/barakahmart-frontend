@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 
 function getStoredInvoiceId(): string {
   if (typeof window === "undefined") return "";

@@ -267,7 +267,10 @@ export default function LandingOrderForm({
   }
 
   // Picking a size selects the product, and swaps the size of a line already in the order.
-  function pickVariant(option: LandingOrderOption, variant: LandingOrderVariant) {
+  function pickVariant(
+    option: LandingOrderOption,
+    variant: LandingOrderVariant,
+  ) {
     setPicked((current) => ({ ...current, [option.id]: variant.id }));
     if (!selected.some((item) => item.groupId === option.id))
       trackAddToCart(trackItem(offerOf(option, variant), 1));
@@ -389,7 +392,7 @@ export default function LandingOrderForm({
     try {
       const order = await createOrder(buildPayload("pending", normalizedPhone));
       trackPurchase(order.purchaseTracking);
-      // invoiceId is the display number (BM-xxxx); orderId is the raw stored value.
+      // invoiceId is the display number (CTP-xxxx); orderId is the raw stored value.
       const invoiceId = order.invoiceId || order.orderId || String(order.Id);
       // Same hand-off as the cart checkout, so /order-success and re-confirm work alike.
       window.localStorage.setItem(
@@ -432,7 +435,9 @@ export default function LandingOrderForm({
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
             {options.map((option) => {
-              const item = selected.find((entry) => entry.groupId === option.id);
+              const item = selected.find(
+                (entry) => entry.groupId === option.id,
+              );
               const variant = variantOf(option);
               // "সাইজ" from "সাইজ: 40"; used as the caption above the size buttons.
               const sizeCaption = option.variants[0]?.variant

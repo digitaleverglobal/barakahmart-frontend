@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
-const SECONDARY = "#404040";
+const SECONDARY = "#F26522";
 
 const TICKET_ICON = (
   <><path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 000-4V7z" /><path d="M9.5 9.5h.01M14.5 14.5h.01M15 9l-6 6" /></>
