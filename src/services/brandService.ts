@@ -11,7 +11,7 @@ export interface BrandItem {
 function toUrl(file: string): string {
   if (file.startsWith("data:")) return file;
   if (file.startsWith("http") || file.startsWith("/")) return file;
-  return `${IMAGES}/${file}`;
+  return file.startsWith("/images/") ? file : `${IMAGES}/${file}`;
 }
 
 export async function fetchBrands(): Promise<BrandItem[]> {

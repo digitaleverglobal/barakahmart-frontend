@@ -18,7 +18,7 @@ export interface BannersResult {
 
 function toUrl(file: string): string {
   if (file.startsWith("http")) return file;
-  return `${IMAGES}/${file}`;
+  return file.startsWith("/images/") ? file : `${IMAGES}/${file}`;
 }
 
 /**

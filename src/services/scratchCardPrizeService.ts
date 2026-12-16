@@ -23,7 +23,7 @@ export async function fetchScratchCardPrizes(): Promise<ScratchCardPrize[] | nul
     const json = await res.json();
     return (json.data || []).map((p: ScratchCardPrize) => ({
       ...p,
-      image: p.image ? (p.image.startsWith("http") ? p.image : `${IMAGES}/${p.image}`) : null,
+      image: p.image ? (p.image.startsWith("http") ? p.image : (p.image.startsWith("/images/") ? p.image : `${IMAGES}/${p.image}`)) : null,
     }));
   } catch {
     return null;

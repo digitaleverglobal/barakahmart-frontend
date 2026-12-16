@@ -25,7 +25,8 @@ export interface ProductReview {
 
 function toImgUrl(file: string | null | undefined): string {
   if (!file) return "/placeholder.jpg";
-  return file.startsWith("http") ? file : `${IMAGES}/${file}`;
+  if (file.startsWith("http") || file.startsWith("/images/")) return file;
+  return `${IMAGES}/${file}`;
 }
 
 function toBoolean(value: unknown): boolean {

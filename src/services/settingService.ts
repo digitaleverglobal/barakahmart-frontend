@@ -39,7 +39,7 @@ export interface SiteSetting {
 function toUrl(file: string | null | undefined): string | null {
   if (!file) return null;
   if (file.startsWith("http") || file.startsWith("data:") || file.startsWith("/")) return file;
-  return `${IMAGES}/${file}`;
+  return file.startsWith("/images/") ? file : `${IMAGES}/${file}`;
 }
 
 export interface FooterLinkSetting {
